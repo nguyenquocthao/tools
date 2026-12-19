@@ -17,3 +17,13 @@ Xauthority
 *.mp4
 *.log
 captures/
+
+# Local Playwright install, browser state and recordings
+node_modules/
+.playwright-profile/
+pwrecordings/
+
+# Generated command logs and local activity reports
+.task-logs/
+activity-timeline-*.csv
+process-usage-*.csv

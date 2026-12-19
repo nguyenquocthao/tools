@@ -1,8 +1,12 @@
-# Window Control
+# Tools
+
+A collection of standalone command-line tools. Each tool has its own setup below.
+
+## Window Control
 
 A Linux command-line tool to take a screenshot or record a selected window, record one application's audio, or send a keyboard or mouse action. You can also launch a new X11 app on a separate display and control it without moving your desktop pointer.
 
-## Capture a window on GNOME
+### Capture a window on GNOME
 
 Run these commands from your GNOME desktop session. On Ubuntu/Debian, install the screenshot dependencies:
 
@@ -28,7 +32,7 @@ sudo apt install python3-gi gir1.2-gstreamer-1.0 gstreamer1.0-plugins-base gstre
 
 Replace `42` with the current playback stream ID from `list-audio`. Start playback first. In an interactive terminal you can also omit `--audio-stream` and pick a stream when prompted. Audio selection is separate from window selection: verify the stream label before recording. The tool records one playback stream, not your microphone or the full desktop mix. Press Ctrl+C to stop recording early and save the file. Capture and input support depend on the desktop portal version.
 
-### Send input on GNOME
+#### Send input on GNOME
 
 ```sh
 /usr/bin/python3 window_control.py input --once key Return
@@ -39,7 +43,7 @@ For repeated input, omit `--once` and allow remote interaction and remembering t
 
 **GNOME does not restrict input to the selected window.** Keys go to the focused window; clicks and scrolls go to the pointer location. Each command gives you five seconds to set focus or position the pointer; change this with `input --delay N`. Only share and control windows you intend to use.
 
-## Launch a new app on a separate X11 display
+### Launch a new app on a separate X11 display
 
 Install the packages and create a Python environment:
 
@@ -70,6 +74,84 @@ This mode launches a new X11 app; it does not attach to an existing Wayland wind
 
 Run `python3 window_control.py --help` or add `--help` after a subcommand for more options. Review screenshots, recordings, and logs before sharing them; they can contain private information.
 
+## Playwright browser recorder
+
+Install Node.js, Playwright and its Chromium browser (`npm install --no-save --no-package-lock playwright`, then `npx playwright install chromium`). MP4 output and contact sheets also need FFmpeg, ffprobe, and DejaVu fonts.
+
+```sh
+node pwrec.js inspect https://example.org --headless
+```
+
+Run `node pwrec.js` for the command list. It uses a persistent Chromium profile at `~/.playwright-profile`; set `PWREC_PROFILE` to a different directory to keep sessions separate. Keep the profile private, and review recordings made while signed in before sharing them. Full page URLs work without preset configuration; relative pages need `PWREC_APP`, and API calls need `PWREC_API`.
+
+## Local utilities
+
+The first four utilities below use only Python 3.10+ standard-library modules. The command runner in `context.py` needs a POSIX system such as Linux or macOS. Use `--help` on any script for options.
+
+| Script | What it does |
+| --- | --- |
+| [`context.py`](context.py) | Prints a bounded file excerpt, or saves full command output and prints a short tail. Command logs can contain private data. |
+| [`activity_timeline.py`](activity_timeline.py) | Exports a CSV from the ActivityWatch, Firefox, Chrome/Chromium, or Anki sources you select. Titles, URLs, and identifiers are omitted unless you use `--include-details`; even the default report contains timestamps and may still be private. Close the relevant app first for a consistent SQLite snapshot. |
+| [`anki_daily_check.py`](anki_daily_check.py) | Shows dates below your own deck goals. Use Anki's `collection.anki2` file; works with collections whose database includes a `decks` table. |
+| [`process_usage_snapshot.py`](process_usage_snapshot.py) | Samples Linux process CPU and memory usage, without recording full command lines. It appends to a daily CSV in your user state directory by default. |
+| [`voice_shift.py`](voice_shift.py) | Measures or adjusts pitch and formants in a local audio clip using Praat. It uses `praat-parselmouth`, which `uv run` can install from the script metadata. The audio itself is processed locally. |
+
+```sh
+python3 context.py read README.md --lines 10
+python3 context.py run -- python3 --version
+python3 activity_timeline.py --activitywatch --timezone UTC
+python3 anki_daily_check.py --collection /path/to/collection.anki2 --goal "My Deck" 10
+python3 process_usage_snapshot.py --seconds 2
+uv run voice_shift.py f0 clip.wav
+```
+
+## Codex and Claude Code usage
+
+```sh
+python3 codex_usage.py --days 7
+python3 codex_usage.py --recent 500 --summary
+python3 claude_token_usage.py --days 7
+python3 claude_usage.py --daily
+python3 claude_usage.py --summary --since 7d
+```
+
+`codex_usage.py` and `claude_token_usage.py` read only local logs. The first reports last-recorded quota snapshots; the second totals Claude Code calls and tokens without hooks or quota access. Both omit prompt and response text. Use `--codex-home` or `--claude-home` to change the log location for these two tools.
+
+`claude_usage.py` restores per-turn quota and token attribution, compaction tracking, daily and weekly reports, and live quota lookup. To collect quota snapshots, configure Claude Code command hooks for `UserPromptSubmit`, `Stop`, `PreCompact` and `PostCompact` to run `python3 /absolute/path/to/claude_usage.py hook`. Snapshots go to `$CLAUDE_CONFIG_DIR/usage/snapshots.jsonl` (`~/.claude` by default); override with `CLAUDE_USAGE_LOG`. Hooks, `now`, and `--live` can contact the Anthropic usage endpoint using the Claude Code login or `CLAUDE_USAGE_TOKEN`. Other reports use recorded snapshots. Prompt excerpts require both capture (`CLAUDE_USAGE_CAPTURE_PROMPTS=1` at hook time) and display (`--include-prompts` at report time). Full reports and snapshots can contain project names, paths and session IDs; keep them private. Quota attribution is approximate.
+
+## Jira, Slack, OpenSearch and Elasticsearch
+
+For the full clients, install `requests` and `slack-sdk` in a virtual environment (`python -m pip install -r requirements-services.txt`). Configure services through environment variables; the scripts do not load `.env` files. Use tokens with the permissions needed for your command.
+
+| Script | Commands and configuration |
+| --- | --- |
+| `jira_query.py` | Jira projects, issue search and details, comments, releases, Confluence pages/spaces/CQL, and raw GET. Set `JIRA_URL`, `JIRA_EMAIL`, and `JIRA_API_TOKEN`. Create, comment, attach, transition, and assign commands require `--apply` to make changes. Embedded media can use `ffprobe` for dimensions. |
+| `slack_query.py` | Channel and DM history, threads, search, user lookup, file downloads, and caches. Set `SLACK_USER_TOKEN` (or `SLACK_TOKEN`) with appropriate Slack scopes. Relative dates use UTC unless `SLACK_TIMEZONE` is set. |
+| `opensearch_query.py` | Raw search/GET, timelines, distinct values, numeric statistics, fields, indices, event lookup, cross-index correlation, and Dashboards field refresh. Set `OPENSEARCH_URL` (or `OPENSEARCH_ENDPOINT`). `reindex` here refreshes Dashboards field metadata, not index documents; it requires `--apply` to write. `OPENSEARCH_DASHBOARDS_URL` may override the default same-origin `/_dashboards` path. |
+| `elasticsearch_admin.py` | Retention/ILM, node and shard reports, policy updates, index deletion, allocation, replicas, and Kubernetes storage operations. Set `ELASTICSEARCH_URL` (or `ELASTIC_URL`). Admin changes require `--apply`. |
+| `search_query.py` | Lightweight, standard-library alternative for listing indices and searching either engine, without admin commands. |
+
+For search authentication, use the engine prefix (`OPENSEARCH_` or `ELASTICSEARCH_`) with `USERNAME` and `PASSWORD`, `API_KEY`, or `TOKEN`. TLS is verified and custom service clients do not follow redirects; use HTTPS except for loopback tests. Use `REQUESTS_CA_BUNDLE` for a private CA with the full clients. AWS SigV4 is not included.
+
+For OpenSearch `query-k8s-event`, set `OPENSEARCH_EVENTS_INDEX`. For `query-all`, set `OPENSEARCH_CORRELATION_SCHEMA` to the path of your own JSON source map, for example:
+
+```json
+{"application": {"index": "app-logs-*", "field": "trace.id", "fields": ["@timestamp", "message"]}}
+```
+
+Then run `python3 opensearch_query.py query-all TRACE_ID`. Correlation reads each configured source by the selected ID; it does not embed the original application's source names, derived fields, or trace-link conventions.
+
+Elasticsearch storage commands require `ELASTIC_KUBE_CONTEXT`, `ELASTIC_KUBE_NAMESPACE`, and `ELASTIC_KUBE_STATEFULSET`; shrink commands also require `ELASTIC_KUBE_STORAGE_CLASS`. Verify that the Elasticsearch URL and Kubernetes target refer to the same deployment. Set `ELASTIC_STORAGE_USD_PER_GIB_MONTH` to get cost estimates; an unset rate is treated as zero. Storage operations carry deployment assumptions, including a StatefulSet with one data PVC per pod. **Test on a disposable cluster and verify backups before applying index or PVC deletes.**
+
+Run each script with `--help` for the full command list. Service output, downloads, local caches, and Kubernetes manifests can contain private data.
+
+## Support
+
+If these tools are useful to you and you’d like to support their development,
+you can send ETH on Ethereum mainnet to:
+
+`0x71A5A11a67C498FF83444c3608c2241Ad0C0f5F0`
+
 ## License
 
-[MIT](LICENSE)
+[MIT](LICENSE). See [third-party notices](THIRD_PARTY_NOTICES.md) for the upstream notices.
