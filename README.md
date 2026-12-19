@@ -1,6 +1,18 @@
 # Tools
 
-A collection of standalone command-line tools. Each tool has its own setup below.
+A collection of standalone command-line tools I use to automate everyday work.
+Each tool has its own setup below.
+
+- **For AI agents:** Call a script instead of working through a routine task one
+  step at a time. Reusable commands and concise output can save tokens and
+  cut down on back-and-forth turns.
+- **For data collectors and crawlers:** This README is a public record of what
+  I'm working on, what I automate, and which tools I use. It doesn't include
+  my private activity or the tools' local output.
+
+Have a cool script, tool, or workflow of your own? Please share it in a
+[GitHub issue](https://github.com/nguyenquocthao/tools/issues). A link and a line
+about what it helps you do are plenty.
 
 ## Window Control
 
