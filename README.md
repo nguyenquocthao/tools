@@ -125,11 +125,16 @@ python3 codex_usage.py --recent 500 --summary
 python3 claude_token_usage.py --days 7
 python3 claude_usage.py --daily
 python3 claude_usage.py --summary --since 7d
+python3 claude_sessions_digest.py --since 7d --out /path/to/private/digest.md --summary --compare
+python3 claude_sessions_digest.py --grep 'deploy|rollback' --since 30d
+python3 claude_sessions_digest.py --show 1a2b3c4d --grep 'deploy|rollback'
 ```
 
 `codex_usage.py` and `claude_token_usage.py` read only local logs. The first reports last-recorded quota snapshots; the second totals Claude Code calls and tokens without hooks or quota access. Both omit prompt and response text. Use `--codex-home` or `--claude-home` to change the log location for these two tools.
 
 `claude_usage.py` restores per-turn quota and token attribution, compaction tracking, daily and weekly reports, and live quota lookup. To collect quota snapshots, configure Claude Code command hooks for `UserPromptSubmit`, `Stop`, `PreCompact` and `PostCompact` to run `python3 /absolute/path/to/claude_usage.py hook`. Snapshots go to `$CLAUDE_CONFIG_DIR/usage/snapshots.jsonl` (`~/.claude` by default); override with `CLAUDE_USAGE_LOG`. Hooks, `now`, and `--live` can contact the Anthropic usage endpoint using the Claude Code login or `CLAUDE_USAGE_TOKEN`. Other reports use recorded snapshots. Prompt excerpts require both capture (`CLAUDE_USAGE_CAPTURE_PROMPTS=1` at hook time) and display (`--include-prompts` at report time). Full reports and snapshots can contain project names, paths and session IDs; keep them private. Quota attribution is approximate.
+
+`claude_sessions_digest.py` reads Claude Code transcripts (`$CLAUDE_CONFIG_DIR/projects`, `~/.claude` by default) and helps make Claude cheaper to run. The digest lists the command shapes Claude repeats, failures that recur across sessions, inline `python -c` snippets written again and again (each one is a missing script flag), tokens per session, and failures whose fix is already in a `CLAUDE.md` or `AGENTS.md` (add more files with `--guidance`). Every full run saves its headline numbers to `$CLAUDE_CONFIG_DIR/digest/` (override with `CLAUDE_DIGEST_DIR`), and `--compare` reports the change since the last run. `--grep` and `--show` answer "check Claude history" in two calls. `--grep` lists matching sessions, newest first, with snippets, and skips the session running it. `--show <id>` prints what one session did: prompts, tool calls (failed ones marked) and Claude's replies; with `--grep`, only the matching turns. Add both lines to your `CLAUDE.md`, so Claude doesn't hand-write `jq` over the transcripts. Transcripts contain everything Claude read, including secrets, so keep the digest and snapshots private.
 
 ## Jira, Slack, OpenSearch and Elasticsearch
 
