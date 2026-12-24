@@ -1,0 +1,26 @@
+{
+  "size": [1280, 800],
+  "marks": {
+    "dialogue-next": [1024, 658, "dialogue-next.png"],
+    "dream-reply": [752, 412, "dream-reply.png"],
+    "dream-after-reply": [147, 615, "dream-after-reply.png"],
+    "porch": [530, 218, "porch.png"],
+    "plot-edge": [470, 310, "plot-edge.png"],
+    "dry-turnip": [651, 425, "dry-turnip.png"],
+    "wet-turnip": [651, 425, "wet-turnip.png"],
+    "selected-can": [550, 724, "selected-can.png"]
+  },
+  "routes": {
+    "welcome": [
+      {"kind": "dialogue", "label": "Advance welcome dialogue", "before": ["dialogue-next"], "after": ["porch"], "limit": 12, "pause": 1.05}
+    ],
+    "choose-dream-reply": [
+      {"kind": "dialogue", "label": "Advance to the dream reply menu", "before": ["dialogue-next"], "after": ["dream-reply"], "limit": 20},
+      {"kind": "choice", "label": "Select the cooperative reply", "at": [880, 435], "before": ["dream-reply"], "after": ["dream-after-reply"]}
+    ],
+    "water-starters": [
+      {"kind": "walk", "label": "Walk from porch to plot edge", "key": "s", "seconds": 0.5, "before": ["porch"], "after": ["plot-edge"]},
+      {"kind": "water", "label": "Water the first turnip", "at": [660, 436], "hold": 0.46, "before": ["plot-edge", "selected-can", "dry-turnip"], "after": ["plot-edge", "selected-can", "wet-turnip"]}
+    ]
+  }
+}

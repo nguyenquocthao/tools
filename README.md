@@ -14,6 +14,12 @@ Have a cool script, tool, or workflow of your own? Please share it in a
 [GitHub issue](https://github.com/nguyenquocthao/tools/issues). A link and a line
 about what it helps you do are plenty.
 
+## Fields of Mistria tracker
+
+Run `python3 -m fields_of_mistria` to watch a local save and track museum,
+almanac, and other game progress offline. See the
+[tracker README](fields_of_mistria/README.md) for save locations and options.
+
 ## Window Control
 
 A Linux command-line tool to take a screenshot or record a selected window, record one application's audio, or send a keyboard or mouse action. You can also launch a new X11 app on a separate display and control it without moving your desktop pointer.
@@ -71,7 +77,7 @@ Use `--show` for a visible Xephyr window (requires X11 or XWayland). For example
 .venv/bin/python window_control.py private --show -- xmessage -geometry 320x160 'Hello from private X11'
 ```
 
-At the prompt, enter `screenshot FILE`, `click X Y`, `move X Y`, `key KEY`, `wait N`, or `quit`. Take a fresh screenshot before choosing click coordinates. Omit `--show` and install `xvfb` for off-screen use. Off-screen mode defaults to 1280×800; `--size WIDTHxHEIGHT` sets a fixed size in either mode. A batch can use repeated `--action 'COMMAND'` flags before `--`.
+At the prompt, enter `screenshot FILE`, `click X Y`, `mousehold X Y SECONDS`, `move X Y`, `key KEY`, `hold KEY SECONDS`, `wait N`, or `quit`. Take a fresh screenshot before choosing click coordinates. Omit `--show` and install `xvfb` for off-screen use. Off-screen mode defaults to 1280×800; `--size WIDTHxHEIGHT` sets a fixed size in either mode. A batch can use repeated `--action 'COMMAND'` flags before `--`.
 
 To keep the app running across commands:
 
@@ -171,4 +177,5 @@ you can send ETH on Ethereum mainnet to:
 
 ## License
 
-[MIT](LICENSE). See [third-party notices](THIRD_PARTY_NOTICES.md) for the upstream notices.
+[MIT](LICENSE), except for the [Fields of Mistria tracker](fields_of_mistria/README.md#attribution-and-maintenance).
+See [third-party notices](THIRD_PARTY_NOTICES.md) for the upstream notices.

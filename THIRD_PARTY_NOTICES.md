@@ -1,5 +1,9 @@
 # Third-party notices
 
+The `fields_of_mistria/` Python tracker is adapted from HozBlic's Fields of
+Mistria Progress Tracker under the [GNU AGPL v3](fields_of_mistria/LICENSE).
+See its [attribution and catalog terms](fields_of_mistria/README.md#attribution-and-maintenance).
+
 `voice_shift.py`, `pwrec.js`, `claude_usage.py`, `jira_query.py`, `slack_query.py`,
 `opensearch_query.py`, `_opensearch_client.py`, and `elasticsearch_admin.py`
 retain the upstream MIT notice below.

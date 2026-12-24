@@ -430,13 +430,24 @@ def private_size(value):
 def private_action(line, size):
     try:
         name, *parts = shlex.split(line)
-        if name in ("click", "move") and len(parts) == 2:
-            x, y = map(int, parts)
+        if (name in ("click", "move") and len(parts) == 2) or (name == "mousehold" and len(parts) == 3):
+            x, y = map(int, parts[:2])
             if not (0 <= x < size[0] and 0 <= y < size[1]):
                 raise RuntimeError(f"{name}: coordinates are outside the private display")
+            if name == "mousehold":
+                seconds = float(parts[2])
+                if not 0.05 <= seconds <= 2:
+                    raise RuntimeError("mousehold: duration must be 0.05 to 2 seconds")
+                return name, (x, y, seconds)
             return name, (x, y)
         if name == "key" and len(parts) == 1:
             return name, tuple(parts[0].lower().split("+"))
+        if name == "hold" and len(parts) == 2:
+            seconds = float(parts[1])
+            if 0.05 <= seconds <= 5:
+                return name, (parts[0].lower(), seconds)
+        if name == "text" and len(parts) == 1 and re.fullmatch(r"[A-Za-z0-9 ]{1,64}", parts[0]):
+            return name, (parts[0],)
         if name == "screenshot" and len(parts) == 1:
             return name, (Path(parts[0]).expanduser(),)
         if name == "wait" and len(parts) == 1:
@@ -447,7 +458,7 @@ def private_action(line, size):
             return name, ()
     except ValueError:
         pass
-    raise RuntimeError("Expected: screenshot FILE, click X Y, move X Y, key KEY, wait SECONDS, or quit")
+    raise RuntimeError("Expected: screenshot FILE, click X Y, mousehold X Y SECONDS, move X Y, key KEY, hold KEY SECONDS, text TEXT, wait SECONDS, or quit")
 
 
 def request_host_maximize(window_id):
@@ -713,25 +724,29 @@ def serve_private(listener, child, server, display, screen_size, perform):
             return
 
 
-def attach_private(args):
-    words = args.action
+def private_request(session, words, *, timeout=70):
+    session_name(session)
     if not words:
-        raise RuntimeError("Specify an action: status, screenshot FILE, click X Y, move X Y, key KEY, wait SECONDS, or quit")
+        raise RuntimeError("Specify a private action; see attach --help")
     if words[0] == "screenshot" and len(words) == 2:
         words = [words[0], str(Path(words[1]).expanduser().absolute())]
-    address = session_directory() / f"{args.session}.sock"
+    address = session_directory() / f"{session}.sock"
     with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as client:
-        client.settimeout(70)
+        client.settimeout(timeout)
         try:
             client.connect(str(address))
         except (FileNotFoundError, ConnectionRefusedError) as exc:
-            raise RuntimeError(f"No running private session {args.session!r}") from exc
+            raise RuntimeError(f"No running private session {session!r}") from exc
         client.sendall(json.dumps(shlex.join(words)).encode() + b"\n")
         with client.makefile("rb") as stream:
             result = socket_message(stream)
     if not result["ok"]:
         raise RuntimeError(result["message"])
-    print(result["message"])
+    return result["message"]
+
+
+def attach_private(args):
+    print(private_request(args.session, args.action))
 
 
 def run_private(args):
@@ -826,12 +841,36 @@ def run_private(args):
                 print(f"Saved {output}", flush=True)
             elif name == "click":
                 pyautogui.click(*values)
+            elif name == "mousehold":
+                x, y, seconds = values
+                pyautogui.moveTo(x, y)
+                time.sleep(0.14)  # Let the game recognize the target before pressing.
+                try:
+                    pyautogui.mouseDown()
+                    time.sleep(seconds)
+                finally:
+                    pyautogui.mouseUp()
             elif name == "move":
                 pyautogui.moveTo(*values)
             elif name == "key":
                 if any(key not in pyautogui.KEYBOARD_KEYS or not pyautogui.isValidKey(key) for key in values):
                     raise RuntimeError("Unknown key; try escape, enter, right, or ctrl+a")
                 pyautogui.hotkey(*values)
+            elif name == "hold":
+                key, seconds = values
+                if key not in pyautogui.KEYBOARD_KEYS or not pyautogui.isValidKey(key):
+                    raise RuntimeError("Unknown key to hold")
+                try:
+                    pyautogui.keyDown(key)
+                    time.sleep(seconds)
+                finally:
+                    pyautogui.keyUp(key)
+            elif name == "text":
+                for char in values[0]:
+                    if "A" <= char <= "Z":
+                        pyautogui.hotkey("shift", char.lower())
+                    else:
+                        pyautogui.press(char)
             elif name == "wait":
                 time.sleep(*values)
             return True
@@ -848,7 +887,7 @@ def run_private(args):
                 if not perform(*private_action(line, screen_size())):
                     break
         else:
-            print("Commands: screenshot FILE, click X Y, move X Y, key KEY, wait SECONDS, quit", flush=True)
+            print("Commands: screenshot FILE, click X Y, mousehold X Y SECONDS, move X Y, key KEY, hold KEY SECONDS, text TEXT, wait SECONDS, quit", flush=True)
             while True:
                 try:
                     if args.show and sys.stdin.isatty():
@@ -902,7 +941,7 @@ def build_parser():
     private.add_argument("program", nargs=argparse.REMAINDER, help="-- PROGRAM [ARGS …]")
     attach = commands.add_parser("attach", help="send one action to a running detached private session")
     attach.add_argument("--session", type=session_name, default="default", help="session name (default: default)")
-    attach.add_argument("action", nargs=argparse.REMAINDER, help="status, screenshot FILE, click X Y, key KEY, or quit")
+    attach.add_argument("action", nargs=argparse.REMAINDER, help="status, screenshot FILE, click X Y, mousehold X Y SECONDS, key KEY, hold KEY SECONDS, text TEXT, or quit")
     cmd = commands.add_parser("input", help="request control permission and send one input action",
                               description="Input follows desktop focus and pointer position, not the capture window.")
     cmd.add_argument("--timeout", type=int, default=120, help="seconds to wait for the picker (default: 120)")

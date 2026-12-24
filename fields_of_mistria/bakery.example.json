@@ -1,0 +1,29 @@
+{
+  "size": [1280, 800],
+  "lot_bags": 10,
+  "refund_empty": [[480, 470, "no_flour.png"]],
+  "stages": {
+    "day1": [
+      {"label": "enter Rowan in the already focused character name field", "see": [[400, 345, "empty_name_field.png"]], "do": "text Rowan"},
+      {"label": "enter Bramblebun Farm in the focused farm name field", "see": [[400, 410, "empty_farm_field.png"]], "do": "text 'Bramblebun Farm'"}
+    ],
+    "perks": [
+      {"label": "unlock Waste Not Want Not", "see": [[300, 270, "refund_perk.png"], [500, 640, "unlock_button.png"]], "do": "click 580 660"}
+    ],
+    "buy": [
+      {"label": "buy exactly 10 bags of flour; match the item and total price", "see": [[360, 360, "flour_purchase.png"], [500, 560, "ten_bags_2000t.png"]], "do": "click 650 610"}
+    ],
+    "bake": [
+      {"label": "cook all available flour with Bread selected", "see": [[340, 340, "bread_recipe.png"], [600, 610, "cook_all.png"]], "do": "click 650 630"}
+    ],
+    "rebake": [
+      {"label": "cook the returned flour with Bread still selected", "see": [[340, 340, "bread_recipe.png"], [600, 610, "cook_all.png"]], "do": "click 650 630"}
+    ],
+    "ship": [
+      {"label": "send the bread stack to the shipping bin", "see": [[300, 300, "shipping_panel.png"], [360, 470, "bread_stack.png"]], "do": "click 382 492"}
+    ],
+    "sleep": [
+      {"label": "confirm sleep", "see": [[480, 420, "sleep_confirm.png"]], "do": "key enter"}
+    ]
+  }
+}
