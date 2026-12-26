@@ -1,9 +1,13 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-"""Build catalog.json from a local checkout of the upstream tracker."""
+"""Build saves/catalog.json from a local checkout of the upstream tracker."""
 
 import argparse
 import json
 from pathlib import Path
+
+from .command_log import log_command
+
+CATALOG = Path(__file__).with_name("saves") / "catalog.json"
 
 
 def build(source: Path, revision: str) -> str:
@@ -55,8 +59,9 @@ def build(source: Path, revision: str) -> str:
 
 
 if __name__ == "__main__":
+    log_command()
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("upstream", type=Path, help="extracted checkout containing upstream json/ files")
     parser.add_argument("revision", help="Git commit of that checkout, for attribution")
     args = parser.parse_args()
-    Path(__file__).with_name("catalog.json").write_text(build(args.upstream, args.revision), encoding="utf-8", newline="\n")
+    CATALOG.write_text(build(args.upstream, args.revision), encoding="utf-8", newline="\n")

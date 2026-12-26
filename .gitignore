@@ -27,3 +27,5 @@ pwrecordings/
 .task-logs/
 activity-timeline-*.csv
 process-usage-*.csv
+
+.claude

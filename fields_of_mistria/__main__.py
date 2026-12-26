@@ -2,75 +2,17 @@
 """Automatically track Fields of Mistria progress from local saves."""
 
 import argparse
-from dataclasses import dataclass
 from datetime import datetime
 import json
 import math
-import os
 from pathlib import Path
-import stat
 import sys
 import time
 
-from .save import MAX_SAVE_BYTES, SaveError, decode_save
-from .tracker import Catalog, progress
-
-SAVE_SUBDIR = Path("AppData/Local/FieldsOfMistria/saves")
-
-
-def default_directories():
-    home = Path.home()
-    local_app_data = os.environ.get("LOCALAPPDATA")
-    if local_app_data:
-        yield Path(local_app_data) / "FieldsOfMistria/saves"
-    yield home / SAVE_SUBDIR
-    steam_roots = (
-        Path(os.environ.get("XDG_DATA_HOME") or home / ".local/share") / "Steam",
-        home / ".steam/steam",
-        home / ".var/app/com.valvesoftware.Steam/data/Steam",
-        home / ".var/app/com.valvesoftware.Steam/.local/share/Steam",
-    )
-    for steam in steam_roots:
-        users = steam / "steamapps/compatdata/2142790/pfx/drive_c/users"
-        for user in users.glob("*"):
-            yield user / SAVE_SUBDIR
-
-
-@dataclass(frozen=True)
-class SaveFile:
-    path: Path
-    signature: tuple[int, ...]
-
-    @classmethod
-    def scan(cls, path):
-        try:
-            info = path.stat()
-        except FileNotFoundError:
-            return None
-        if not stat.S_ISREG(info.st_mode):
-            return None
-        return cls(path, (info.st_mtime_ns, info.st_size, info.st_ctime_ns, info.st_ino, info.st_dev))
-
-    def read(self):
-        with self.path.open("rb") as file:
-            data = file.read(MAX_SAVE_BYTES + 1)
-        if self != self.scan(self.path):
-            raise SaveError("file changed during the read")
-        return decode_save(data)
-
-
-def newest_save(source):
-    roots = [source] if source is not None else default_directories()
-    latest = None
-    for root in roots:
-        paths = root.rglob("*") if root.is_dir() else [root]
-        for path in paths:
-            if path.suffix.casefold() != ".sav":
-                continue
-            save = SaveFile.scan(path)
-            if save and (latest is None or (save.signature[0], str(path)) > (latest.signature[0], str(latest.path))):
-                latest = save
-    return latest
+from .checks import SaveError
+from .command_log import log_command
+from .saves.files import newest_save
+from .saves.tracker import Catalog, progress
 
 
 def print_report(report, as_json):
@@ -147,4 +89,5 @@ def main(argv=None):
 
 
 if __name__ == "__main__":
+    log_command()
     sys.exit(main())

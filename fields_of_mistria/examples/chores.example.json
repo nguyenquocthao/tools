@@ -1,0 +1,96 @@
+{
+  "size": [1280, 800],
+  "marks": {
+    "bedside": [270, 278, "bedside.png"],
+    "door-inside": [584, 620, "door-inside.png"],
+    "porch": [530, 218, "porch.png"],
+    "mailbox": [655, 250, "mailbox.png"],
+    "mailbox-ready": [660, 274, "mailbox-ready.png"],
+    "mail-inbox": [316, 180, "mail-inbox.png"],
+    "town-gate": [300, 380, "town-gate.png"],
+    "farm-gate": [180, 290, "farm-gate.png"],
+    "plot": [470, 310, "plot.png"],
+    "other-tool": [550, 724, "other-tool.png"],
+    "selected-can": [550, 724, "selected-can.png"],
+    "dry-1": [651, 425, "dry-1.png"],
+    "wet-1": [651, 425, "wet-1.png"],
+    "dry-2": [687, 425, "dry-2.png"],
+    "wet-2": [687, 425, "wet-2.png"],
+    "sleep-prompt": [432, 279, "sleep-prompt.png"],
+    "next-day": [1100, 740, "next-day.png"]
+  },
+  "locations": {
+    "bedside": ["bedside"],
+    "door-inside": ["door-inside"],
+    "porch": ["porch"],
+    "mailbox": ["mailbox"],
+    "plot": ["plot"],
+    "town-gate": ["town-gate"],
+    "farm-gate": ["farm-gate"]
+  },
+  "paths": [
+    {"from": "bedside", "to": "door-inside", "route": "approach-inside-door"},
+    {"from": "door-inside", "to": "porch", "route": "leave-house"},
+    {"from": "town-gate", "to": "farm-gate", "route": "cross-into-farm"},
+    {"from": "farm-gate", "to": "porch", "route": "farm-to-house"},
+    {"from": "porch", "to": "plot", "route": "porch-to-plot"},
+    {"from": "porch", "to": "mailbox", "route": "porch-to-mailbox"},
+    {"from": "plot", "to": "porch", "route": "plot-to-porch"},
+    {"from": "porch", "to": "door-inside", "route": "enter-house"},
+    {"from": "door-inside", "to": "bedside", "route": "approach-bed"}
+  ],
+  "chores": {
+    "go-inside-house": {"at": ["door-inside", "bedside"]},
+    "go-to-farm": {"at": ["farm-gate", "porch", "plot"]},
+    "water-all": {"at": "plot", "route": "water-plot"},
+    "go-to-sleep": {"at": "bedside", "route": "sleep"},
+    "open-mail": {"at": "mailbox", "route": "mail"}
+  },
+  "autosave": "/path/to/private/game-autosave.sav",
+  "day_plans": {
+    "6": {"start": "bedside", "steps": ["go-to-farm", "water-all", "go-to-sleep"],
+          "skip_rain_water": true, "work_until": "20:00"}
+  },
+  "routes": {
+    "approach-inside-door": [
+      {"kind": "walk", "label": "Approach the inside door", "key": "s", "seconds": 0.9, "before": ["bedside"], "after": ["door-inside"]}
+    ],
+    "leave-house": [
+      {"kind": "key", "label": "Leave the farmhouse", "key": "e", "before": ["door-inside"], "after": ["porch"]}
+    ],
+    "cross-into-farm": [
+      {"kind": "walk", "label": "Cross from town to farm", "key": "a", "seconds": 0.9, "before": ["town-gate"], "after": ["farm-gate"]}
+    ],
+    "farm-to-house": [
+      {"kind": "walk", "label": "Walk from the farm gate to the house", "key": "a", "seconds": 2.5, "before": ["farm-gate"], "after": ["porch"]}
+    ],
+    "porch-to-plot": [
+      {"kind": "walk", "label": "Approach the starter plot", "key": "s", "seconds": 0.6, "before": ["porch"], "after": ["plot"]}
+    ],
+    "porch-to-mailbox": [
+      {"kind": "walk", "label": "Approach the mailbox", "key": "d", "seconds": 0.45, "before": ["porch"], "after": ["mailbox"]}
+    ],
+    "mail": [
+      {"kind": "key", "label": "Open the mailbox", "key": "e", "before": ["mailbox", "mailbox-ready"], "after": ["mail-inbox"]}
+    ],
+    "plot-to-porch": [
+      {"kind": "walk", "label": "Return to the porch", "key": "w", "seconds": 0.6, "before": ["plot"], "after": ["porch"]}
+    ],
+    "enter-house": [
+      {"kind": "key", "label": "Enter the farmhouse", "key": "e", "before": ["porch"], "after": ["door-inside"]}
+    ],
+    "approach-bed": [
+      {"kind": "walk", "label": "Approach the bed", "key": "w", "seconds": 0.9, "before": ["door-inside"], "after": ["bedside"]}
+    ],
+    "water-plot": [
+      {"kind": "key", "label": "Select the watering can", "key": "2", "skip_if_after": true, "before": ["plot", "other-tool"], "after": ["plot", "selected-can"]},
+      {"kind": "water", "label": "Water tile one", "at": [660, 436], "hold": 0.46, "before": ["plot", "selected-can", "dry-1"], "after": ["plot", "selected-can", "wet-1"]},
+      {"kind": "water", "label": "Water tile two", "at": [698, 436], "hold": 0.46, "before": ["plot", "selected-can", "dry-2"], "after": ["plot", "selected-can", "wet-2"]}
+    ],
+    "sleep": [
+      {"kind": "key", "label": "Open the bed prompt", "key": "e", "before": ["bedside"], "after": ["sleep-prompt"]},
+      {"kind": "key", "label": "Go to sleep", "key": "e", "before": ["sleep-prompt"], "after": ["next-day"]},
+      {"kind": "key", "label": "Start the next morning", "key": "e", "before": ["next-day"], "after": ["bedside"]}
+    ]
+  }
+}

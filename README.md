@@ -77,7 +77,7 @@ Use `--show` for a visible Xephyr window (requires X11 or XWayland). For example
 .venv/bin/python window_control.py private --show -- xmessage -geometry 320x160 'Hello from private X11'
 ```
 
-At the prompt, enter `screenshot FILE`, `click X Y`, `mousehold X Y SECONDS`, `move X Y`, `key KEY`, `hold KEY SECONDS`, `wait N`, or `quit`. Take a fresh screenshot before choosing click coordinates. Omit `--show` and install `xvfb` for off-screen use. Off-screen mode defaults to 1280×800; `--size WIDTHxHEIGHT` sets a fixed size in either mode. A batch can use repeated `--action 'COMMAND'` flags before `--`.
+At the prompt, enter `screenshot FILE`, `click X Y`, `mousehold X Y SECONDS`, `move X Y`, `key KEY`, `hold KEY SECONDS`, `start-hold KEY SECONDS`, `wait N`, or `quit`. `hold` waits until the key is released; `start-hold` returns at once, so you can take screenshots while the key is down. Repeating it with the same key extends the hold, and any other input ends it. Take a fresh screenshot before choosing click coordinates. Omit `--show` and install `xvfb` for off-screen use. Off-screen mode defaults to 1280×800; `--size WIDTHxHEIGHT` sets a fixed size in either mode. A batch can use repeated `--action 'COMMAND'` flags before `--`.
 
 To keep the app running across commands:
 

@@ -23,7 +23,7 @@ import stat
 import subprocess
 import sys
 import tempfile
-from threading import Event
+from threading import Event, Lock, Timer
 import time
 
 from jeepney import DBusAddress, MatchRule, Properties, new_method_call
@@ -446,6 +446,10 @@ def private_action(line, size):
             seconds = float(parts[1])
             if 0.05 <= seconds <= 5:
                 return name, (parts[0].lower(), seconds)
+        if name == "start-hold" and len(parts) == 2:
+            seconds = float(parts[1])
+            if 0.02 <= seconds <= 5:
+                return name, (parts[0].lower(), seconds)
         if name == "text" and len(parts) == 1 and re.fullmatch(r"[A-Za-z0-9 ]{1,64}", parts[0]):
             return name, (parts[0],)
         if name == "screenshot" and len(parts) == 1:
@@ -458,7 +462,7 @@ def private_action(line, size):
             return name, ()
     except ValueError:
         pass
-    raise RuntimeError("Expected: screenshot FILE, click X Y, mousehold X Y SECONDS, move X Y, key KEY, hold KEY SECONDS, text TEXT, wait SECONDS, or quit")
+    raise RuntimeError("Expected: screenshot FILE, click X Y, mousehold X Y SECONDS, move X Y, key KEY, hold KEY SECONDS, start-hold KEY SECONDS, text TEXT, wait SECONDS, or quit")
 
 
 def request_host_maximize(window_id):
@@ -690,6 +694,40 @@ def socket_message(stream):
     return json.loads(line)
 
 
+class HeldKey:
+    """One key held in the background, and released on time even if nobody asks again."""
+
+    def __init__(self, keyboard):
+        self.keyboard, self.lock = keyboard, Lock()
+        self.key = self.timer = None
+
+    def start(self, key, seconds):
+        """Hold a key from now on. The same key stays down; another one takes its place."""
+        with self.lock:
+            if key != self.key:
+                self.let_go()
+                self.keyboard.keyDown(key, _pause=False)
+                self.key = key
+            elif self.timer:
+                self.timer.cancel()
+            timer = self.timer = Timer(seconds, lambda: self.release(timer))
+            timer.daemon = True
+            timer.start()
+
+    def release(self, timer=None):
+        """Release the key, unless this timer was replaced while it waited for the lock."""
+        with self.lock:
+            if timer is None or timer is self.timer:
+                self.let_go()
+
+    def let_go(self):
+        if self.timer:
+            self.timer.cancel()
+        key, self.key, self.timer = self.key, None, None
+        if key is not None:
+            self.keyboard.keyUp(key, _pause=False)
+
+
 def serve_private(listener, child, server, display, screen_size, perform):
     while child.poll() is None and server.poll() is None:
         try:
@@ -795,7 +833,7 @@ def run_private(args):
         except ImportError as exc:
             raise RuntimeError("Private mode needs PyAutoGUI in this Python environment") from exc
         env = os.environ.copy()
-        for key in ("WAYLAND_DISPLAY", "WAYLAND_SOCKET"):
+        for key in ("WAYLAND_DISPLAY", "WAYLAND_SOCKET", "EGL_PLATFORM"):
             env.pop(key, None)
         env.update(XDG_SESSION_TYPE="x11", SDL_VIDEODRIVER="x11", SDL_VIDEO_DRIVER="x11")
         child = cleanup.enter_context(managed_child(argv, cwd=args.cwd, env=env, stdin=subprocess.DEVNULL))
@@ -830,10 +868,15 @@ def run_private(args):
         size = screen_size()
         print(f"Program ready on private display {display} ({size[0]}x{size[1]}).", flush=True)
 
+        held = HeldKey(pyautogui)
+        cleanup.callback(held.release)
+
         def perform(name, values):
             if name == "quit":
                 return False
             check_child()
+            if name not in ("screenshot", "start-hold", "wait"):
+                held.release()  # Only one input at a time.
             if name == "screenshot":
                 (output,) = values
                 with staged_output(output) as staged, ImageGrab.grab(xdisplay=display) as image:
@@ -865,6 +908,11 @@ def run_private(args):
                     time.sleep(seconds)
                 finally:
                     pyautogui.keyUp(key)
+            elif name == "start-hold":
+                key, seconds = values
+                if key not in pyautogui.KEYBOARD_KEYS or not pyautogui.isValidKey(key):
+                    raise RuntimeError("Unknown key to hold")
+                held.start(key, seconds)
             elif name == "text":
                 for char in values[0]:
                     if "A" <= char <= "Z":
@@ -887,7 +935,7 @@ def run_private(args):
                 if not perform(*private_action(line, screen_size())):
                     break
         else:
-            print("Commands: screenshot FILE, click X Y, mousehold X Y SECONDS, move X Y, key KEY, hold KEY SECONDS, text TEXT, wait SECONDS, quit", flush=True)
+            print("Commands: screenshot FILE, click X Y, mousehold X Y SECONDS, move X Y, key KEY, hold KEY SECONDS, start-hold KEY SECONDS, text TEXT, wait SECONDS, quit", flush=True)
             while True:
                 try:
                     if args.show and sys.stdin.isatty():
@@ -941,7 +989,7 @@ def build_parser():
     private.add_argument("program", nargs=argparse.REMAINDER, help="-- PROGRAM [ARGS …]")
     attach = commands.add_parser("attach", help="send one action to a running detached private session")
     attach.add_argument("--session", type=session_name, default="default", help="session name (default: default)")
-    attach.add_argument("action", nargs=argparse.REMAINDER, help="status, screenshot FILE, click X Y, mousehold X Y SECONDS, key KEY, hold KEY SECONDS, text TEXT, or quit")
+    attach.add_argument("action", nargs=argparse.REMAINDER, help="status, screenshot FILE, click X Y, mousehold X Y SECONDS, key KEY, hold KEY SECONDS, start-hold KEY SECONDS, text TEXT, or quit")
     cmd = commands.add_parser("input", help="request control permission and send one input action",
                               description="Input follows desktop focus and pointer position, not the capture window.")
     cmd.add_argument("--timeout", type=int, default=120, help="seconds to wait for the picker (default: 120)")
